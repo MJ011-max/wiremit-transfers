@@ -1,6 +1,9 @@
 """All SQL for the transfers service lives here."""
 
-TRANSFER_COLUMNS = "id, customer_id, recipient_id, amount, fee, total, status, created_at"
+TRANSFER_COLUMNS = (
+    "id, customer_id, recipient_id, amount, fee, total, status, "
+    "currency, destination_country, created_at"
+)
 VALID_STATUSES = ("PENDING", "PAID", "FAILED", "CANCELLED")
 
 
@@ -10,18 +13,25 @@ def customer_exists(conn, customer_id: int) -> bool:
 
 def get_recipient(conn, recipient_id: int):
     return conn.query_one(
-        "SELECT id, customer_id FROM recipients WHERE id = ?", (recipient_id,)
+        "SELECT id, customer_id, country, currency FROM recipients WHERE id = ?",
+        (recipient_id,),
     )
 
 
-def insert_transfer(conn, customer_id, recipient_id, amount, fee, total) -> dict:
+def insert_transfer(
+    conn, customer_id, recipient_id, amount, fee, total,
+    currency="USD", destination_country="Zimbabwe",
+) -> dict:
     row = conn.query_one(
         f"""
-        INSERT INTO transfers (customer_id, recipient_id, amount, fee, total, status)
-        VALUES (?, ?, ?, ?, ?, 'PENDING')
+        INSERT INTO transfers (
+            customer_id, recipient_id, amount, fee, total, status,
+            currency, destination_country
+        )
+        VALUES (?, ?, ?, ?, ?, 'PENDING', ?, ?)
         RETURNING {TRANSFER_COLUMNS}
         """,
-        (customer_id, recipient_id, amount, fee, total),
+        (customer_id, recipient_id, amount, fee, total, currency, destination_country),
     )
     conn.commit()
     return row

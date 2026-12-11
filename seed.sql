@@ -9,12 +9,12 @@ INSERT INTO customers (full_name, email) VALUES
     ('Farai Ncube',     'farai.ncube@example.com'),
     ('Nyasha Dube',     'nyasha.dube@example.com');   -- never sends a transfer
 
-INSERT INTO recipients (customer_id, full_name, bank_name, account_number) VALUES
-    (1, 'Chipo Moyo',       'CBZ Bank',   '0010000001'),   -- recipient 1
-    (1, 'Tafara Moyo',      'Stanbic',    '0010000002'),   -- recipient 2
-    (2, 'Blessing Sibanda', 'FBC Bank',   '0020000001'),   -- recipient 3
-    (3, 'Kudzai Phiri',     'NMB Bank',   '0030000001'),   -- recipient 4
-    (4, 'Memory Zhou',      'Steward',    '0040000001');   -- recipient 5
+INSERT INTO recipients (customer_id, full_name, bank_name, account_number, country, currency) VALUES
+    (1, 'Chipo Moyo',       'CBZ Bank',   '0010000001', 'Zimbabwe', 'USD'),   -- recipient 1
+    (1, 'Tafara Moyo',      'Stanbic',    '0010000002', 'Zimbabwe', 'ZWL'),   -- recipient 2
+    (2, 'Blessing Sibanda', 'FBC Bank',   '0020000001', 'South Africa', 'ZAR'),   -- recipient 3
+    (3, 'Kudzai Phiri',     'NMB Bank',   '0030000001', 'Zimbabwe', 'USD'),   -- recipient 4
+    (4, 'Memory Zhou',      'Steward',    '0040000001', 'Zimbabwe', 'USD');   -- recipient 5
 
 INSERT INTO transfers (customer_id, recipient_id, amount, fee, total, status, created_at) VALUES
     (1, 1,  100.00,  3.00,  103.00, 'PAID',      now() - interval '45 days'),

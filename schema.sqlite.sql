@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS customers (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     full_name   TEXT NOT NULL CHECK (trim(full_name) <> ''),
     email       TEXT NOT NULL UNIQUE,
+    password_hash TEXT,
     created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
@@ -15,6 +16,8 @@ CREATE TABLE IF NOT EXISTS recipients (
     full_name       TEXT NOT NULL CHECK (trim(full_name) <> ''),
     bank_name       TEXT NOT NULL,
     account_number  TEXT NOT NULL,
+    country         TEXT NOT NULL DEFAULT 'Zimbabwe',
+    currency        TEXT NOT NULL DEFAULT 'USD',
     created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     UNIQUE (customer_id, account_number),
     UNIQUE (id, customer_id)
@@ -29,7 +32,11 @@ CREATE TABLE IF NOT EXISTS transfers (
     total         NUMERIC NOT NULL,
     status        TEXT NOT NULL DEFAULT 'PENDING'
                   CHECK (status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED')),
+    destination_country TEXT NOT NULL DEFAULT 'Zimbabwe',
+    currency       TEXT NOT NULL DEFAULT 'USD',
     created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    CHECK (amount = round(amount, 2)),
+    CHECK (fee = max(round(amount * 0.03, 2), 2.00)),
     CHECK (total = amount + fee),
     FOREIGN KEY (recipient_id, customer_id) REFERENCES recipients (id, customer_id)
 );

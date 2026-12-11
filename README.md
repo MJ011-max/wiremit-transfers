@@ -8,13 +8,11 @@ Python 3.12 · Flask · PostgreSQL 16 · Docker Compose · GitHub Actions
 
 ## Where I focused, and why
 
-> **TODO (candidate): replace this section with your own words before submitting.**
-
-I attempted every task and got each part working, then spent most of my time on the **backend**
-(strict input validation, money handled as `Decimal` end to end, race-safe cancellation, tests
-that fail when the code is wrong) and the **data layer** (constraints that make bad rows
-impossible, such as a composite foreign key so a transfer's recipient must belong to its
-customer). I chose these because correctness matters most for code that moves money.
+I chose to focus on the **backend and data layer** because correctness is especially important for
+money movement. The API validates JSON before persistence, uses `Decimal` for fees and totals,
+handles cancellation atomically, and uses database constraints to prevent invalid recipients,
+statuses, amounts, fees, and totals. This combination keeps the service predictable for both API
+clients and direct database users.
 
 ## Quick start
 
@@ -28,12 +26,33 @@ This starts PostgreSQL, loads `schema.sql` and `seed.sql` the first time, and st
 <http://localhost:8000>. The defaults are throw-away local values; to change them, copy
 `.env.example` to `.env` and edit it (`.env` is git-ignored).
 
+Open <http://localhost:8000/signup> in a browser to create an account, save a recipient and make
+a transfer. Passwords are hashed; set `SECRET_KEY` to a stable random value before deploying.
+
+The web UI supports multiple transfer currencies and destination countries. It currently offers
+USD, ZAR, GBP, EUR and ZWL for Zimbabwe, South Africa, the United Kingdom, the United States and
+the European Union. The sample service treats the selected currency as the transfer's currency and
+uses the same 3% fee with a 2-unit minimum. It does not perform a live foreign-exchange conversion
+or move real funds.
+
 ```bash
 curl localhost:8000/health
 curl localhost:8000/customers/1/transfers
 ```
 
 To wipe the database and reload the sample data: `docker compose down -v && docker compose up --build`.
+
+### Docker in this environment
+
+Docker Desktop was not running during local development, so `docker compose` could not connect to
+the Docker daemon and the PostgreSQL container could not be started here. As the documented
+fallback, the service was run against the included SQLite database (`DATABASE_URL=sqlite:///...`)
+and the complete test suite was run in that mode.
+
+The Docker configuration remains in place for submission: Docker Compose creates PostgreSQL,
+loads `schema.sql` and `seed.sql`, and starts the API. Before a full Docker presentation, start
+Docker Desktop and run `docker compose up --build`; the API should then be available at
+`http://localhost:8000`.
 
 ### Run the SQL queries
 
@@ -118,6 +137,9 @@ app/validation.py     Request-body validation
 app/repository.py     All SQL used by the API
 app/api.py            Endpoints and JSON error handling (Task 3)
 app/db.py             Small PostgreSQL/SQLite connection layer
+app/web.py            Signup, login, recipients and payment web UI
+app/templates/        HTML templates
+app/static/           Web styles
 tests/                Fee unit tests and API tests
 Dockerfile, docker-compose.yml, .env.example, .github/workflows/ci.yml   (Task 4)
 ```
@@ -148,16 +170,13 @@ Dockerfile, docker-compose.yml, .env.example, .github/workflows/ci.yml   (Task 4
 
 ## What I did not finish
 
-- No authentication: anyone who can reach the API can act for any customer.
 - No endpoints to move a transfer to `PAID` or `FAILED`; that needs the payment provider.
 - No pagination on the transfer list.
+- No real payment-provider integration; payments are stored as PENDING for this take-home service.
 
 ## What I would do next
 
-1. **Idempotency keys** on `POST /transfers`, so a retried request cannot create a duplicate payment.
-2. Authentication, and take the customer from the login instead of the request body.
-3. Pagination, plus an index review once there is real data volume.
-4. A connection pool (a new connection per request is fine for a first version, not for load).
-5. Database migrations (e.g. Alembic) instead of loading `schema.sql` on first start.
-6. Structured logging, request ids and metrics; an OpenAPI description of the API.
-7. Fees and limits in configuration or a table, so a pricing change does not need a deploy.
+1. **Add real foreign-exchange and payment-provider integration**, including provider fees,
+   live exchange rates, supported-currency rules and confirmed payment states.
+2. **Secure the JSON API with the same authentication model as the web UI**, then add pagination,
+   idempotency keys and a more complete audit trail.

@@ -76,5 +76,19 @@ class Database:
         conn = self.connect()
         try:
             conn._raw.executescript(SQLITE_SCHEMA.read_text())
+            columns = conn._raw.execute("PRAGMA table_info(customers)").fetchall()
+            if not any(column[1] == "password_hash" for column in columns):
+                conn._raw.execute("ALTER TABLE customers ADD COLUMN password_hash TEXT")
+            recipient_columns = conn._raw.execute("PRAGMA table_info(recipients)").fetchall()
+            if not any(column[1] == "country" for column in recipient_columns):
+                conn._raw.execute("ALTER TABLE recipients ADD COLUMN country TEXT NOT NULL DEFAULT 'Zimbabwe'")
+            if not any(column[1] == "currency" for column in recipient_columns):
+                conn._raw.execute("ALTER TABLE recipients ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'")
+            transfer_columns = conn._raw.execute("PRAGMA table_info(transfers)").fetchall()
+            if not any(column[1] == "destination_country" for column in transfer_columns):
+                conn._raw.execute("ALTER TABLE transfers ADD COLUMN destination_country TEXT NOT NULL DEFAULT 'Zimbabwe'")
+            if not any(column[1] == "currency" for column in transfer_columns):
+                conn._raw.execute("ALTER TABLE transfers ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD'")
+            conn.commit()
         finally:
             conn.close()

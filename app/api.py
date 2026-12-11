@@ -54,6 +54,8 @@ def serialize(row: dict) -> dict:
         "fee": _money(row["fee"]),
         "total": _money(row["total"]),
         "status": row["status"],
+        "currency": row.get("currency", "USD"),
+        "destinationCountry": row.get("destination_country", "Zimbabwe"),
         "createdAt": _timestamp(row["created_at"]),
     }
 
@@ -111,7 +113,14 @@ def create_transfer():
 
     amount = data["amount"]
     fee = calculate_fee(amount)
-    row = repo.insert_transfer(conn, customer_id, recipient_id, amount, fee, amount + fee)
+    recipient_currency = recipient.get("currency")
+    recipient_country = recipient.get("country")
+    currency = recipient_currency or data["currency"]
+    destination_country = recipient_country or data["destination_country"]
+    row = repo.insert_transfer(
+        conn, customer_id, recipient_id, amount, fee, amount + fee,
+        currency, destination_country,
+    )
 
     response = jsonify(serialize(row))
     response.status_code = 201

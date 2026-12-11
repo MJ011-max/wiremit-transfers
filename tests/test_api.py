@@ -234,3 +234,28 @@ def test_customer_with_no_transfers_gets_an_empty_list(client, ids):
     response = client.get(f"/customers/{ids.bob}/transfers")
     assert response.status_code == 200
     assert response.get_json() == []
+
+
+# ---- database boundary checks -------------------------------------------------
+
+@pytest.mark.parametrize(
+    "fee, total",
+    [
+        ("2.50", "102.50"),  # Wrong fee for a USD 100 transfer.
+        ("3.00", "104.00"),  # Correct fee, wrong total.
+    ],
+)
+def test_database_rejects_inconsistent_transfer_money(app, ids, fee, total):
+    conn = app.config["DATABASE"].connect()
+    try:
+        with pytest.raises(Exception):
+            conn.query(
+                "INSERT INTO transfers "
+                "(customer_id, recipient_id, amount, fee, total, status) "
+                "VALUES (?, ?, ?, ?, ?, 'PENDING')",
+                (ids.alice, ids.alice_r1, 100, fee, total),
+            )
+            conn.commit()
+        conn.rollback()
+    finally:
+        conn.close()

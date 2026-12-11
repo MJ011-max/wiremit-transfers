@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Send money | Wiremit{% endblock %}
+{% block content %}
+<section class="dashboard-head">
+  <div>
+    <p class="eyebrow">Dashboard</p>
+    <h1>Hello, {{ customer.full_name }}</h1>
+  </div>
+  <form method="post" action="{{ url_for('web.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button ghost" type="submit">Sign out</button>
+  </form>
+</section>
+
+<div class="dashboard-grid">
+  <section class="panel">
+    <p class="eyebrow">Send USD</p>
+    <h2>Make a transfer</h2>
+    {% if recipients %}
+    <form method="post" action="{{ url_for('web.make_payment') }}" id="payment-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Recipient
+        <select name="recipient_id" required>
+          <option value="">Choose a recipient</option>
+          {% for recipient in recipients %}
+          <option value="{{ recipient.id }}" data-currency="{{ recipient.currency }}" data-country="{{ recipient.country }}">
+            {{ recipient.full_name }} - {{ recipient.bank_name }} ({{ recipient.currency }} to {{ recipient.country }})
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+      <label id="amount-label">Amount
+        <input name="amount" type="number" min="10" max="1000" step="0.01" placeholder="100.00" required>
+      </label>
+      <div class="fee-preview" id="fee-preview">Fee: $2.00 minimum · 3%</div>
+      <button class="button primary" type="submit">Create payment</button>
+    </form>
+    {% else %}
+      <p class="muted">Add a recipient before making a transfer.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <p class="eyebrow">Saved people</p>
+    <h2>Add recipient</h2>
+    <form method="post" action="{{ url_for('web.add_recipient') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Recipient name<input name="name" autocomplete="name" required></label>
+      <label>Bank name<input name="bank" required></label>
+      <label>Account number<input name="account" inputmode="numeric" required></label>
+      <label>Country
+        <select name="country" required>
+          {% for country in countries %}
+          <option value="{{ country }}">{{ country }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Currency
+        <select name="currency" required>
+          {% for currency in currencies %}
+          <option value="{{ currency }}">{{ currency }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="button secondary" type="submit">Save recipient</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel history">
+  <p class="eyebrow">Activity</p>
+  <h2>Your transfers</h2>
+  {% if transfers %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Recipient</th><th>Destination</th><th>Amount</th><th>Fee</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for transfer in transfers %}
+        {% set recipient = recipients | selectattr('id', 'equalto', transfer.recipient_id) | first %}
+        <tr>
+          <td>{{ recipient.full_name if recipient else ('Recipient #' ~ transfer.recipient_id) }}</td>
+          <td>{{ transfer.destination_country or 'Zimbabwe' }}</td>
+          <td>{{ transfer.currency or 'USD' }} {{ "%.2f"|format(transfer.amount|float) }}</td>
+          <td>{{ transfer.currency or 'USD' }} {{ "%.2f"|format(transfer.fee|float) }}</td>
+          <td>{{ transfer.currency or 'USD' }} {{ "%.2f"|format(transfer.total|float) }}</td>
+          <td><span class="status {{ transfer.status|lower }}">{{ transfer.status }}</span></td>
+          <td>
+            {% if transfer.status == "PENDING" %}
+            <form method="post" action="{{ url_for('web.cancel_payment', transfer_id=transfer.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="link-button" type="submit">Cancel</button>
+            </form>
+            {% else %}-{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No transfers yet.</p>
+  {% endif %}
+</section>
+
+<script>
+  const amountInput = document.querySelector('input[name="amount"]');
+  const feePreview = document.getElementById('fee-preview');
+  const recipientSelect = document.querySelector('select[name="recipient_id"]');
+  const amountLabel = document.getElementById('amount-label');
+  function updateCurrency() {
+    if (!recipientSelect || !amountLabel) return;
+    const option = recipientSelect.options[recipientSelect.selectedIndex];
+    const currency = option ? option.dataset.currency : null;
+    const country = option ? option.dataset.country : null;
+    if (currency) {
+      amountLabel.firstChild.textContent = `Amount (${currency} to ${country})`;
+    }
+  }
+  if (recipientSelect) recipientSelect.addEventListener('change', updateCurrency);
+  updateCurrency();
+  if (amountInput && feePreview) {
+    amountInput.addEventListener('input', () => {
+      const amount = Number(amountInput.value);
+      if (amount >= 10 && amount <= 1000) {
+        const fee = Math.max(amount * 0.03, 2);
+        const feeRounded = Math.round((fee + Number.EPSILON) * 100) / 100;
+        feePreview.textContent = `Fee: $${feeRounded.toFixed(2)} · Total: $${(amount + feeRounded).toFixed(2)}`;
+      } else {
+        feePreview.textContent = 'Fee: $2.00 minimum · 3%';
+      }
+    });
+  }
+</script>
+{% endblock %}

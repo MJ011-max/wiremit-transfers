@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Create account | Wiremit{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <p class="eyebrow">Get started</p>
+  <h1>Create your account</h1>
+  <p class="muted">Send USD securely to people you trust.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Full name<input name="full_name" autocomplete="name" required></label>
+    <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+    <label>Password<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+    <label>Confirm password<input name="confirm_password" type="password" minlength="8" autocomplete="new-password" required></label>
+    <button class="button primary" type="submit">Create account</button>
+  </form>
+  <p class="auth-link">Already registered? <a href="{{ url_for('web.login') }}">Sign in</a></p>
+</section>
+{% endblock %}

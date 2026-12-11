@@ -25,6 +25,7 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-transfers}:${POSTGRES_PASSWORD:-local_dev_password}@db:5432/${POSTGRES_DB:-transfers}
+      SECRET_KEY: ${SECRET_KEY:-local_dev_change_this_secret_key}
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
